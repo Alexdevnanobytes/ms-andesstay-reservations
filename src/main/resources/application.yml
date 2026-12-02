@@ -8,7 +8,7 @@ spring:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USER:andesstay}
-    password: ${RABBITMQ_PASSWORD:andesstay-dev-only}
+    password: ${RABBITMQ_PASSWORD}
     listener:
       simple:
         acknowledge-mode: manual
@@ -40,7 +40,7 @@ internal:
 rabbitmq:
   management-url: ${RABBITMQ_MANAGEMENT_URL:http://localhost:15672}
   username: ${RABBITMQ_USER:andesstay}
-  password: ${RABBITMQ_PASSWORD:andesstay-dev-only}
+  password: ${RABBITMQ_PASSWORD}
 # Dirección de ms-andesstay-catalog, al que se llama para ocupar y liberar unidades.
 catalog:
   base-url: ${CATALOG_URL:http://localhost:8082}
