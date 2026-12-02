@@ -1,5 +1,6 @@
 package cl.andesstay.reservations.messaging;
 
+import cl.andesstay.reservations.ReservationChanged;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -35,6 +36,12 @@ public record ReservationEvent(
 ) {
     /** Versión actual del contrato. Se incrementa solo ante cambios incompatibles. */
     public static final int SCHEMA_VERSION = 1;
-    public static final String CREATED = "reservation.created";
-    public static final String STATUS_PREFIX = "reservation.status.";
+    public static final String CREATED = ReservationChanged.CREATED;
+    public static final String STATUS_PREFIX = ReservationChanged.STATUS_PREFIX;
+
+    /** Traduce el evento de dominio al contrato que viaja por los brokers. */
+    public static ReservationEvent from(ReservationChanged c) {
+        return new ReservationEvent(c.eventId(), SCHEMA_VERSION, c.eventType(), c.occurredAt(), c.reservationId(),
+            c.guestId(), c.unitId(), c.status(), c.checkIn().toString(), c.checkOut().toString());
+    }
 }
