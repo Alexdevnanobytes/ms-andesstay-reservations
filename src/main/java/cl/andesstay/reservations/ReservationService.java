@@ -4,8 +4,8 @@ package cl.andesstay.reservations;
 // y la máquina de estados, que coordina con catalog la ocupación de las unidades.
 import java.time.LocalDate;
 import java.util.List;
-import cl.andesstay.reservations.messaging.ReservationEventPublisher;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,15 +16,16 @@ import org.springframework.web.server.ResponseStatusException;
 public class ReservationService {
     private final ReservationRepository repository;
     private final CatalogClient catalog;
-    private final ReservationEventPublisher events;
+    // Publica eventos de dominio (ReservationChanged). El servicio no sabe si los escucha RabbitMQ, Kafka o nadie:
+    // los adaptadores de messaging los envían a los brokers solo después del commit.
+    private final ApplicationEventPublisher events;
     @Autowired
-    public ReservationService(ReservationRepository repository, CatalogClient catalog, ReservationEventPublisher events) {
+    public ReservationService(ReservationRepository repository, CatalogClient catalog, ApplicationEventPublisher events) {
         this.repository = repository; this.catalog = catalog; this.events = events;
     }
-    /** Retained for isolated unit tests that do not exercise event publication. */
+    /** Para pruebas unitarias aisladas: descarta los eventos de dominio. */
     ReservationService(ReservationRepository repository, CatalogClient catalog) {
-        this.repository = repository; this.catalog = catalog;
-        this.events = null;
+        this(repository, catalog, event -> { });
     }
     // La salida debe ser posterior a la entrada; si no, 400 Bad Request.
     private void validatePeriod(LocalDate checkIn, LocalDate checkOut) {
@@ -47,7 +48,7 @@ public class ReservationService {
     public Reservation create(ReservationsController.CreateRequest data) {
         validatePeriod(data.checkIn(), data.checkOut());
         Reservation saved = repository.save(new Reservation(data.guestId(), data.unitId(), data.checkIn(), data.checkOut()));
-        if (events != null) events.publishAfterCommit(saved, "reservation.created");
+        events.publishEvent(ReservationChanged.of(saved, ReservationChanged.CREATED));
         return saved;
     }
     // Edita unidad y fechas. Bloquea la fila y solo permite editar reservas CREADA (si no, 409).
@@ -100,7 +101,7 @@ public class ReservationService {
         try {
             reservation.setStatus(next);
             Reservation saved = repository.saveAndFlush(reservation);
-            if (events != null) events.publishAfterCommit(saved, "reservation.status." + next.name().toLowerCase());
+            events.publishEvent(ReservationChanged.of(saved, ReservationChanged.statusChanged(next)));
             return saved;
         // Si el guardado falla después de haber llamado a catalog, se deshace lo hecho en catalog.
         } catch (RuntimeException ex) {
