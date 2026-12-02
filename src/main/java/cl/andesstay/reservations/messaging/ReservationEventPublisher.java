@@ -27,11 +27,11 @@ public class ReservationEventPublisher {
      * se publican en el exchange topic para que una publicación pueda llegar a varias colas.
      */
     public void publishAfterCommit(Reservation reservation, String eventType) {
-        ReservationEvent event = new ReservationEvent(UUID.randomUUID().toString(), 1, eventType,
+        ReservationEvent event = new ReservationEvent(UUID.randomUUID().toString(), ReservationEvent.SCHEMA_VERSION, eventType,
             Instant.now(), reservation.getId(), reservation.getGuestId(), reservation.getUnitId(),
             reservation.getStatus().name(), reservation.getCheckIn().toString(), reservation.getCheckOut().toString());
         Runnable publish = () -> {
-            String exchange = "reservation.created".equals(eventType)
+            String exchange = ReservationEvent.CREATED.equals(eventType)
                 ? RabbitTopology.DIRECT_EXCHANGE : RabbitTopology.TOPIC_EXCHANGE;
             rabbitTemplate.convertAndSend(exchange, eventType, event);
         };
