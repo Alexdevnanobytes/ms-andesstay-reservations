@@ -4,7 +4,7 @@ Microservicio de reservas de AndesStay. Gestiona el ciclo de vida de una reserva
 
 - **Puerto por defecto:** 8081
 - **Stack:** Java 17, Spring Boot 3.4, Spring Data JPA, PostgreSQL (AWS RDS)
-- **Tabla:** `as_reservations` (la crea Hibernate con `ddl-auto: update`, solo para demostración)
+- **Tabla:** `as_reservations` (la crean las migraciones Flyway de `src/main/resources/db/migration`; Hibernate solo la valida con `ddl-auto: validate`)
 - **Acceso:** es un servicio interno. Solo debe ser accesible dentro de la red privada y no debe exponerse directamente a internet.
 
 ## Autenticación interna
@@ -19,12 +19,16 @@ Este servicio también envía ese header a catalog, por lo que **ambos servicios
 |---|---|---|---|
 | `RESERVATIONS_DB_PASSWORD` | Sí | (vacío) | Contraseña de la base de datos |
 | `INTERNAL_TOKEN` | Sí | (vacío) | Token compartido entre servicios. Si falta, la app no arranca |
-| `RESERVATIONS_DB_USER` | No | `postgres` | Usuario de la base |
-| `DB_URL` | No | URL de la base `andesstay` en RDS | Cadena de conexión JDBC |
+| `RESERVATIONS_DB_USER` | Sí | (sin valor) | Usuario de la base |
+| `DB_URL` | Sí | (sin valor) | Cadena de conexión JDBC (`jdbc:postgresql://<host>:5432/andesstay`) |
+| `RABBITMQ_PASSWORD` | Sí | (sin valor) | Contraseña de RabbitMQ (AMQP y API de administración) |
+| `RABBITMQ_USER` | No | `andesstay` | Usuario de RabbitMQ |
+| `RABBITMQ_HOST` | No | `localhost` | Host AMQP de RabbitMQ |
+| `RABBITMQ_MANAGEMENT_URL` | No | `http://localhost:15672` | URL de la API de administración de RabbitMQ |
 | `CATALOG_URL` | No | `http://localhost:8082` | Dirección de catalog |
 | `PORT` | No | `8081` | Puerto HTTP |
 
-La contraseña y el token no se guardan en el repositorio: se definen como variables de entorno.
+Las contraseñas y el token no se guardan en el repositorio: se definen como variables de entorno.
 
 ## Cómo ejecutarlo
 
