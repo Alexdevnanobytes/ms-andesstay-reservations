@@ -48,6 +48,8 @@ public class ReservationService {
     public Reservation create(ReservationsController.CreateRequest data) {
         validatePeriod(data.checkIn(), data.checkOut());
         Reservation saved = repository.save(new Reservation(data.guestId(), data.unitId(), data.checkIn(), data.checkOut()));
+        // [KAFKA] Publica el evento de dominio "reserva creada". Tras el commit, KafkaReservationPublisher
+        // lo envía a reservation-events como reservation.created (y RabbitReservationPublisher a RabbitMQ).
         events.publishEvent(ReservationChanged.of(saved, ReservationChanged.CREATED));
         return saved;
     }
@@ -101,6 +103,8 @@ public class ReservationService {
         try {
             reservation.setStatus(next);
             Reservation saved = repository.saveAndFlush(reservation);
+            // [KAFKA] Publica el cambio de estado (ej. reservation.status.confirmada). Si la transacción
+            // hace rollback, el evento no sale: los publicadores escuchan con AFTER_COMMIT.
             events.publishEvent(ReservationChanged.of(saved, ReservationChanged.statusChanged(next)));
             return saved;
         // Si el guardado falla después de haber llamado a catalog, se deshace lo hecho en catalog.

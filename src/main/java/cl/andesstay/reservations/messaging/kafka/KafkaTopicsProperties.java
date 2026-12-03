@@ -1,3 +1,10 @@
+// =====================================================================================================
+// KafkaTopicsProperties · ms-andesstay-reservations
+// ROL KAFKA: CONFIGURACIÓN PROPIA (prefijo andesstay.kafka en application.yml). Nombres de tópicos,
+//            consumer group, interruptor enabled y tamaño de la DLT, todo desde variables de entorno
+//            (KAFKA_RESERVATION_TOPIC, KAFKA_CATALOG_TOPIC, KAFKA_RESERVATION_GROUP, KAFKA_ENABLED...).
+//            @Validated hace que la app no arranque si falta un nombre obligatorio.
+// =====================================================================================================
 package cl.andesstay.reservations.messaging.kafka;
 
 import jakarta.validation.constraints.Min;
@@ -16,12 +23,13 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties(prefix = "andesstay.kafka")
 public record KafkaTopicsProperties(
-    @DefaultValue("true") boolean enabled,
-    @NotBlank String reservationTopic,
-    @NotBlank String catalogTopic,
-    @NotBlank String consumerGroup,
-    @DefaultValue("3") @Min(1) int dltPartitions,
+    @DefaultValue("true") boolean enabled,          // false = sin productor ni consumidor
+    @NotBlank String reservationTopic,              // donde PUBLICA: reservation-events
+    @NotBlank String catalogTopic,                  // lo que CONSUME: catalog-events
+    @NotBlank String consumerGroup,                 // andesstay-reservations-group
+    @DefaultValue("3") @Min(1) int dltPartitions,   // igual que el tópico de origen
     @DefaultValue("3") @Min(1) short dltReplicationFactor
 ) {
+    // Nombre de la DLT de un tópico: catalog-events -> catalog-events.DLT
     public String deadLetterTopic(String topic) { return topic + ".DLT"; }
 }
