@@ -1,3 +1,11 @@
+// =====================================================================================================
+// ReservationEvent · ms-andesstay-reservations
+// ROL KAFKA: DTO TIPADO / CONTRATO del tópico "reservation-events" (versión 1). Es lo que viaja como
+//            JSON por Kafka (y por RabbitMQ). ms-andesstay-catalog tiene su propia copia de esta clase:
+//            el acuerdo entre servicios es el JSON, no una librería compartida.
+// VALIDACIÓN: las anotaciones (@NotBlank, @Pattern...) las revisa EventValidator en el consumidor.
+// EJEMPLO   : src/test/resources/contracts/reservation-event.v1.json
+// =====================================================================================================
 package cl.andesstay.reservations.messaging;
 
 import cl.andesstay.reservations.ReservationChanged;
@@ -22,12 +30,12 @@ import java.time.Instant;
  * (por ejemplo reservation.status.confirmada). Las fechas viajan como texto ISO-8601 (yyyy-MM-dd).
  */
 public record ReservationEvent(
-    @NotBlank String eventId,
-    @Positive int schemaVersion,
+    @NotBlank String eventId,                 // id único del evento -> idempotencia en el consumidor
+    @Positive int schemaVersion,              // versión del contrato (hoy 1)
     @NotBlank @Pattern(regexp = "reservation\\.(created|status\\.[a-z_]+)") String eventType,
     // Siempre texto ISO-8601 UTC (2026-12-02T18:00:00Z), sin importar el ObjectMapper de cada cliente.
     @NotNull @JsonFormat(shape = JsonFormat.Shape.STRING, timezone = "UTC") Instant occurredAt,
-    @NotBlank String reservationId,
+    @NotBlank String reservationId,           // también es la CLAVE del mensaje Kafka
     @NotBlank String guestId,
     @NotBlank String unitId,
     @NotBlank String status,
@@ -39,6 +47,9 @@ public record ReservationEvent(
     public static final String CREATED = ReservationChanged.CREATED;
     public static final String STATUS_PREFIX = ReservationChanged.STATUS_PREFIX;
 
+    // -------------------------------------------------------------------------------------------------
+    // [TRADUCIR] Evento de dominio interno -> contrato público que viaja por los brokers.
+    // -------------------------------------------------------------------------------------------------
     /** Traduce el evento de dominio al contrato que viaja por los brokers. */
     public static ReservationEvent from(ReservationChanged c) {
         return new ReservationEvent(c.eventId(), SCHEMA_VERSION, c.eventType(), c.occurredAt(), c.reservationId(),

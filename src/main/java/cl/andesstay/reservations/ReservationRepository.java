@@ -16,7 +16,8 @@ public interface ReservationRepository extends JpaRepository<Reservation, String
     List<Reservation> findAllByOrderByCreatedAtDesc();
     // Solo las reservas de un huésped, también de la más nueva a la más antigua.
     List<Reservation> findByGuestIdOrderByCreatedAtDesc(String guestId);
-    // Reservas de una unidad en un estado dado (lo usa la reacción a unit.deactivated de Kafka).
+    // [KAFKA] Reservas de una unidad en un estado dado. Lo usa CatalogEventHandler al consumir
+    // unit.deactivated de catalog-events para cancelar las reservas CREADA de esa unidad.
     List<Reservation> findByUnitIdAndStatus(String unitId, ReservationStatus status);
     // Lee una reserva BLOQUEANDO su fila (SELECT ... FOR UPDATE) hasta que termine la transacción.
     // Evita que dos peticiones cambien la misma reserva al mismo tiempo (por ejemplo, dos confirmaciones).
