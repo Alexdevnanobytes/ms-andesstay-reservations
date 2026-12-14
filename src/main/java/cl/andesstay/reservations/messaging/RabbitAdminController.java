@@ -3,6 +3,7 @@ package cl.andesstay.reservations.messaging;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import org.springframework.amqp.core.Binding;
@@ -44,6 +45,7 @@ public class RabbitAdminController {
     private static final String NAME_REGEX = "[A-Za-z0-9][A-Za-z0-9._-]{0,127}";
     private final AmqpAdmin rabbitAdmin;
     private final RestClient management;
+    private final String managementUrl;
 
     public RabbitAdminController(AmqpAdmin rabbitAdmin, RestClient.Builder builder,
         @Value("${rabbitmq.management-url}") String managementUrl,
@@ -51,7 +53,8 @@ public class RabbitAdminController {
         @Value("${rabbitmq.password}") String password) {
         // AmqpAdmin crea o elimina recursos; RestClient consulta la API de administración.
         this.rabbitAdmin = rabbitAdmin;
-        this.management = builder.requestFactory(new JdkClientHttpRequestFactory()).baseUrl(managementUrl)
+        this.managementUrl = managementUrl.replaceAll("/+$", "");
+        this.management = builder.requestFactory(new JdkClientHttpRequestFactory()).baseUrl(this.managementUrl)
             .defaultHeaders(headers -> headers.setBasicAuth(username, password)).build();
     }
 
@@ -125,7 +128,7 @@ public class RabbitAdminController {
     // Ejecuta una consulta de solo lectura contra RabbitMQ Management API.
     private List<Map<String, Object>> list(String path) {
         try {
-            List<Map<String, Object>> response = management.get().uri(path).retrieve()
+            List<Map<String, Object>> response = management.get().uri(URI.create(managementUrl + path)).retrieve()
                 .body(new ParameterizedTypeReference<>() { });
             return response == null ? List.of() : response;
         } catch (RestClientResponseException ex) {
